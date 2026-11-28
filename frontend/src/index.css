@@ -1,0 +1,7 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+@layer components {
+  .input { @apply w-full rounded-lg border border-line bg-navy/60 px-3 py-2 text-sm outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/40; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-bg transition hover:brightness-110 active:scale-[.98] disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm transition hover:bg-navy; }
+  .card { @apply rounded-xl border border-line bg-card p-4; }
+}

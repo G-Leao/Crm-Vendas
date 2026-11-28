@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AttendanceStatus {
+  NOVO_CONTATO
+  EM_ATENDIMENTO
+  INTERESSADO
+  AGUARDANDO_DECISAO
+  VENDA_REALIZADA
+  SEM_INTERESSE
+}
+enum OpportunityStatus {
+  NOVA
+  EM_NEGOCIACAO
+  AGUARDANDO_RETORNO
+  CONCLUIDA
+  PERDIDA
+}
+enum Priority {
+  BAIXA
+  MEDIA
+  ALTA
+}
+enum SaleStatus {
+  PENDENTE
+  CONCLUIDA
+  CANCELADA
+}
+enum EventType {
+  RETORNO_CLIENTE
+  OPORTUNIDADE_FUTURA
+  REUNIAO
+  ATENDIMENTO_AGENDADO
+  LEMBRETE
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  // Futuro SaaS: organizationId, plan
+  customers     Customer[]
+  attendances   Attendance[]
+  opportunities Opportunity[]
+  sales         Sale[]
+  products      Product[]
+  events        CalendarEvent[]
+  reminders     Reminder[]
+  resetTokens   PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  phone     String
+  email     String?
+  source    String?
+  notes     String?
+  nextContact DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interests     CustomerInterest[]
+  attendances   Attendance[]
+  opportunities Opportunity[]
+  sales         Sale[]
+  events        CalendarEvent[]
+  @@unique([userId, phone])
+  @@index([userId, name])
+}
+
+model Product {
+  id        String @id @default(uuid())
+  userId    String
+  name      String
+  category  String?
+  price     Decimal? @db.Decimal(12, 2)
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interests CustomerInterest[]
+  saleItems SaleItem[]
+  @@unique([userId, name])
+}
+
+model CustomerInterest {
+  id         String @id @default(uuid())
+  customerId String
+  productId  String?
+  label      String?
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+}
+
+model Attendance {
+  id          String   @id @default(uuid())
+  userId      String
+  customerId  String
+  occurredAt  DateTime
+  interestIn  String?
+  description String
+  notes       String?
+  interestLevel Int?
+  purchaseProbability Int?
+  result      String?
+  needsFollowUp Boolean @default(false)
+  status      AttendanceStatus @default(NOVO_CONTATO)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  @@index([userId, occurredAt])
+}
+
+model Opportunity {
+  id            String @id @default(uuid())
+  userId        String
+  customerId    String
+  product       String
+  estimatedValue Decimal @db.Decimal(12, 2)
+  expectedDate  DateTime?
+  priority      Priority @default(MEDIA)
+  status        OpportunityStatus @default(NOVA)
+  notes         String?
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  @@index([userId, status])
+}
+
+model Sale {
+  id            String @id @default(uuid())
+  userId        String
+  customerId    String
+  total         Decimal @db.Decimal(12, 2)
+  soldAt        DateTime
+  paymentMethod String?
+  notes         String?
+  status        SaleStatus @default(CONCLUIDA)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items         SaleItem[]
+  @@index([userId, soldAt])
+}
+
+model SaleItem {
+  id        String @id @default(uuid())
+  saleId    String
+  productId String?
+  name      String
+  quantity  Int    @default(1)
+  unitPrice Decimal @db.Decimal(12, 2)
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+}
+
+model CalendarEvent {
+  id          String   @id @default(uuid())
+  userId      String
+  customerId  String?
+  type        EventType
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  done        Boolean  @default(false)
+  externalId  String?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  reminders   Reminder[]
+  @@index([userId, startsAt])
+}
+
+model Reminder {
+  id      String   @id @default(uuid())
+  userId  String
+  eventId String
+  remindAt DateTime
+  sentAt  DateTime?
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event   CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}

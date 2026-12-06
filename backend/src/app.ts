@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { errorHandler } from './middlewares/error';
 import { authRouter } from './routes/auth';
 import { customersRouter } from './routes/customers';
+import { goalsRouter } from './routes/goals';
 import { analyticsRouter } from './routes/analytics';
 import { attendancesRouter, opportunitiesRouter, eventsRouter, salesRouter } from './routes/modules';
 
@@ -21,6 +22,7 @@ app.use('/api/attendances', attendancesRouter);
 app.use('/api/opportunities', opportunitiesRouter);
 app.use('/api/events', eventsRouter);
 app.use('/api/sales', salesRouter);
+app.use('/api/goals', goalsRouter);
 app.use('/api/analytics', analyticsRouter);
 app.get('/api/health', (_q, r) => r.json({ ok: true }));
 app.use(errorHandler);

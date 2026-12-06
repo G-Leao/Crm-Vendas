@@ -45,6 +45,13 @@ async function main() {
   await ev('Retorno João', inDays(3), 'RETORNO_CLIENTE', cs[1].id);
   await ev('Reunião de proposta', inDays(10), 'REUNIAO', cs[2].id);
   await ev('Atendimento concluído', daysAgo(5), 'ATENDIMENTO_AGENDADO', cs[3].id, true);
+  const now = new Date(Date.now() - 3 * 3600e3);
+  const pm = now.getUTCMonth() === 0 ? { y: now.getUTCFullYear() - 1, m: 12 } : { y: now.getUTCFullYear(), m: now.getUTCMonth() };
+  await prisma.goal.createMany({ data: [
+    { userId: uid, year: now.getUTCFullYear(), month: now.getUTCMonth() + 1, kind: 'PROFISSIONAL', amount: 8000 },
+    { userId: uid, year: now.getUTCFullYear(), month: now.getUTCMonth() + 1, kind: 'PESSOAL', amount: 10000 },
+    { userId: uid, year: pm.y, month: pm.m, kind: 'PROFISSIONAL', amount: 7000 },
+  ] });
   console.log('Seed de demonstração criado: demo@crm.local / demo12345');
 }
 main().finally(() => prisma.$disconnect());

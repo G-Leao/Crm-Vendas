@@ -157,6 +157,12 @@ http://localhost:5173
 | 07 | Calendário e lembretes inteligentes |
 | 08 | Evolução para uma plataforma SaaS |
 
+## Metas comerciais
+
+- API: `GET /api/goals?year=&month=`, `GET /api/goals/history` e `PUT /api/goals/profissional|pessoal`.
+- Testes: `cd backend && npm test`.
+- Após atualizar: execute `npx prisma migrate dev --name add_goals` em `backend`.
+
 ## Visão do produto
 
 A visão de longo prazo é transformar o CRM de Vendas em uma plataforma SaaS voltada à produtividade comercial.

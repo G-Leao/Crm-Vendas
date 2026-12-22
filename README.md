@@ -16,7 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://crm-vendas-virid.vercel.app/"><strong>Acessar a aplicação</strong></a>
+  <a href="https://crm-vendas-virid.vercel.app/"><strong>Acessar a aplicação</strong></a><br>
+  Conta demo: <code>demo@crmvendas.dev</code> · senha <code>Demo@2026</code>
 </p>
 
 ---

@@ -9,10 +9,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Em%20desenvolvimento-22C55E?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Status-Online-22C55E?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Frontend-React-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
   <img src="https://img.shields.io/badge/Backend-Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" />
   <img src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
+</p>
+
+<p align="center">
+  <a href="https://crm-vendas-virid.vercel.app/"><strong>Acessar a aplicação</strong></a>
 </p>
 
 ---
@@ -27,21 +31,22 @@ O sistema busca simplificar a rotina de vendas, reduzir a perda de informações
 
 ## Funcionalidades
 
-O projeto está sendo desenvolvido com foco nas seguintes funcionalidades:
+Funcionalidades implementadas:
 
 - [x] Estrutura inicial do projeto.
 - [x] Configuração inicial do ambiente de desenvolvimento.
 - [x] Modelagem inicial do banco de dados.
-- [ ] Autenticação de usuários.
-- [ ] Dashboard comercial.
-- [ ] Cadastro e gerenciamento de clientes.
-- [ ] Registro de telefones e informações de contato.
-- [ ] Histórico de atendimentos.
-- [ ] Anotações sobre interesses e necessidades dos clientes.
-- [ ] Acompanhamento de oportunidades de venda.
-- [ ] Indicadores de desempenho individual.
-- [ ] Metas comerciais.
-- [ ] Calendário de compromissos e retornos.
+- [x] Autenticação de usuários.
+- [x] Dashboard comercial.
+- [x] Cadastro e gerenciamento de clientes.
+- [x] Registro de telefones e informações de contato.
+- [x] Histórico de atendimentos.
+- [x] Anotações sobre interesses e necessidades dos clientes.
+- [x] Acompanhamento de oportunidades de venda.
+- [x] Indicadores de desempenho individual.
+- [x] Metas comerciais.
+- [x] Calendário de compromissos e retornos.
+- [x] Vendas e relatórios comerciais.
 - [ ] Lembretes de acompanhamento de clientes.
 
 ## Tecnologias
@@ -98,8 +103,8 @@ CRM DE VENDAS/
 ### 2. Clone o repositório
 
 ```bash
-git clone https://github.com/G-Leao/CRM-de-Vendas.git
-cd CRM-de-Vendas
+git clone https://github.com/G-Leao/Crm-Vendas.git
+cd Crm-Vendas
 ```
 
 ### 3. Configure o backend

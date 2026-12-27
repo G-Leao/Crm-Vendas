@@ -190,5 +190,5 @@ Estudante de Engenharia de Software e desenvolvedor Front-end.
 <p align="center">
   Desenvolvido com dedicação e propósito.
   <br />
-  <strong>CRM de Vendas — Organize. Relacione. Venda.</strong>
+  <strong>CRM de Vendas: Organize. Relacione. Venda.</strong>
 </p>

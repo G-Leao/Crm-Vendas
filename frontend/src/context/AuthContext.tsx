@@ -18,8 +18,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthCtx.Provider value={{
       user, loading,
       login: async (email, password) => done((await api.post('/auth/login', { email, password })).data),
-      register: async (name, email, password) => done((await api.post('/auth/register', { name, email, password })).data),
-      logout: () => { localStorage.removeItem('token'); setUser(null); },
+      register: async (name, email, password) => done((await api.post('/auth/register', { name, email, password, acceptTerms: true })).data),
+      // Revoga a sessão no servidor antes de limpar o navegador (melhor esforço).
+      logout: () => { api.post('/auth/logout').catch(() => {}); localStorage.removeItem('token'); setUser(null); },
     }}>{children}</AuthCtx.Provider>
   );
 }

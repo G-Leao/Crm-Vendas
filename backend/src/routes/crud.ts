@@ -3,6 +3,7 @@ import { ZodTypeAny } from 'zod';
 import { prisma } from '../config/prisma';
 import { auth } from '../middlewares/auth';
 import { HttpError, wrap } from '../middlewares/error';
+import { isSafeFilterValue, parsePagination } from '../services/security';
 
 export async function assertCustomer(userId: string, customerId?: string | null) {
   if (!customerId) return;
@@ -16,15 +17,22 @@ interface Opts {
   afterCreate?: (userId: string, created: any, raw: any) => Promise<void>;
 }
 
-// CRUD genérico: toda operação é escopada por userId (isolamento entre usuários)
+// CRUD genérico: toda operação é escopada por userId (isolamento entre usuários).
+// Listagens têm teto de 1000 registros por página (?limit=&offset=).
 export function crud(o: Opts) {
   const m = () => (prisma as any)[o.model];
   const r = Router();
   r.use(auth);
   r.get('/', wrap(async (req, res) => {
     const where: any = { userId: req.userId };
-    for (const f of o.filters ?? []) if (req.query[f]) where[f] = String(req.query[f]);
-    res.json(await m().findMany({ where, include: o.include, orderBy: o.orderBy }));
+    for (const f of o.filters ?? []) {
+      const value = req.query[f];
+      if (value === undefined) continue;
+      if (typeof value !== 'string' || !isSafeFilterValue(value)) throw new HttpError(400, 'Filtro inválido');
+      where[f] = value;
+    }
+    const { limit, offset } = parsePagination(req.query as Record<string, unknown>);
+    res.json(await m().findMany({ where, include: o.include, orderBy: o.orderBy, take: limit, skip: offset }));
   }));
   r.post('/', wrap(async (req, res) => {
     const raw = o.schema.parse(req.body) as any;

@@ -4,28 +4,31 @@ import { prisma } from '../config/prisma';
 import { auth } from '../middlewares/auth';
 import { HttpError, wrap } from '../middlewares/error';
 import { assertCustomer, crud } from './crud';
+import { parsePagination, saleTotal } from '../services/security';
 
 const date = z.coerce.date();
+const text = (max: number) => z.string().trim().max(max);
+const money = z.coerce.number().finite().min(0).max(9999999999.99);
 
 // Atendimentos — com followUpAt cria automaticamente o retorno na agenda
 export const attendancesRouter = crud({
   model: 'attendance', orderBy: { occurredAt: 'desc' }, filters: ['customerId', 'status'],
   include: { customer: { select: { id: true, name: true } } },
   schema: z.object({
-    customerId: z.string().uuid(), occurredAt: date, interestIn: z.string().optional(),
-    description: z.string().min(1), notes: z.string().optional(),
+    customerId: z.string().uuid(), occurredAt: date, interestIn: text(200).optional(),
+    description: text(2000).min(1), notes: text(2000).optional(),
     interestLevel: z.number().int().min(1).max(5).optional(),
     purchaseProbability: z.number().int().min(0).max(100).optional(),
-    result: z.string().optional(), needsFollowUp: z.boolean().default(false),
+    result: text(500).optional(), needsFollowUp: z.boolean().default(false),
     status: z.enum(['NOVO_CONTATO', 'EM_ATENDIMENTO', 'INTERESSADO', 'AGUARDANDO_DECISAO', 'VENDA_REALIZADA', 'SEM_INTERESSE']).default('NOVO_CONTATO'),
     followUpAt: date.optional(),
   }),
   afterCreate: async (userId, a, raw) => {
     if (!raw.followUpAt) return;
-    const c = await prisma.customer.findUnique({ where: { id: a.customerId } });
+    const c = await prisma.customer.findFirst({ where: { id: a.customerId, userId }, select: { name: true } });
     await prisma.$transaction([
-      prisma.calendarEvent.create({ data: { userId, customerId: a.customerId, type: 'RETORNO_CLIENTE', title: `Retorno: ${c?.name ?? 'cliente'}`, description: a.interestIn ?? undefined, startsAt: raw.followUpAt } }),
-      prisma.customer.update({ where: { id: a.customerId }, data: { nextContact: raw.followUpAt } }),
+      prisma.calendarEvent.create({ data: { userId, customerId: a.customerId, type: 'RETORNO_CLIENTE', title: `Retorno: ${c?.name ?? 'cliente'}`.slice(0, 200), description: a.interestIn ?? undefined, startsAt: raw.followUpAt } }),
+      prisma.customer.updateMany({ where: { id: a.customerId, userId }, data: { nextContact: raw.followUpAt } }),
     ]);
   },
 });
@@ -34,10 +37,10 @@ export const opportunitiesRouter = crud({
   model: 'opportunity', orderBy: { createdAt: 'desc' }, filters: ['status', 'customerId'],
   include: { customer: { select: { id: true, name: true } } },
   schema: z.object({
-    customerId: z.string().uuid(), product: z.string().min(1), estimatedValue: z.coerce.number().min(0),
+    customerId: z.string().uuid(), product: text(200).min(1), estimatedValue: money,
     expectedDate: date.nullish(), priority: z.enum(['BAIXA', 'MEDIA', 'ALTA']).default('MEDIA'),
     status: z.enum(['NOVA', 'EM_NEGOCIACAO', 'AGUARDANDO_RETORNO', 'CONCLUIDA', 'PERDIDA']).default('NOVA'),
-    notes: z.string().nullish(),
+    notes: text(2000).nullish(),
   }),
 });
 
@@ -53,35 +56,42 @@ export const eventsRouter = crud({
   schema: z.object({
     customerId: z.string().uuid().nullish(),
     type: z.enum(['RETORNO_CLIENTE', 'OPORTUNIDADE_FUTURA', 'REUNIAO', 'ATENDIMENTO_AGENDADO', 'LEMBRETE']),
-    title: z.string().min(1), description: z.string().nullish(), startsAt: date, endsAt: date.optional(), done: z.boolean().default(false),
+    title: text(200).min(1), description: text(2000).nullish(), startsAt: date, endsAt: date.optional(), done: z.boolean().default(false),
   }),
 });
 // Eventos em intervalo (visões dia/semana/mês) e atrasados
 eventsRouter.get('/range/:from/:to', auth, wrap(async (req, res) => {
+  const from = new Date(req.params.from);
+  const to = new Date(req.params.to);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) throw new HttpError(400, 'Período inválido');
+  if (to.getTime() - from.getTime() > 366 * 864e5) throw new HttpError(400, 'Período máximo de 366 dias');
+  const { limit, offset } = parsePagination(req.query as Record<string, unknown>);
   res.json(await prisma.calendarEvent.findMany({
-    where: { userId: req.userId, startsAt: { gte: new Date(req.params.from), lte: new Date(req.params.to) } },
-    include: { customer: { select: { id: true, name: true } } }, orderBy: { startsAt: 'asc' },
+    where: { userId: req.userId, startsAt: { gte: from, lte: to } },
+    include: { customer: { select: { id: true, name: true } } }, orderBy: { startsAt: 'asc' }, take: limit, skip: offset,
   }));
 }));
 eventsRouter.get('/status/overdue', auth, wrap(async (req, res) => {
-  res.json(await prisma.calendarEvent.findMany({ where: { userId: req.userId, done: false, startsAt: { lt: new Date() } }, orderBy: { startsAt: 'asc' } }));
+  const { limit, offset } = parsePagination(req.query as Record<string, unknown>);
+  res.json(await prisma.calendarEvent.findMany({ where: { userId: req.userId, done: false, startsAt: { lt: new Date() } }, orderBy: { startsAt: 'asc' }, take: limit, skip: offset }));
 }));
 
-// Vendas — total calculado no servidor a partir dos itens
+// Vendas — total calculado no servidor a partir dos itens, em centavos
 const saleSchema = z.object({
-  customerId: z.string().uuid(), soldAt: date, paymentMethod: z.string().optional(), notes: z.string().optional(),
+  customerId: z.string().uuid(), soldAt: date, paymentMethod: text(60).optional(), notes: text(2000).optional(),
   status: z.enum(['PENDENTE', 'CONCLUIDA', 'CANCELADA']).default('CONCLUIDA'),
-  items: z.array(z.object({ name: z.string().min(1), quantity: z.number().int().min(1), unitPrice: z.coerce.number().min(0) })).min(1),
+  items: z.array(z.object({ name: text(200).min(1), quantity: z.number().int().min(1).max(100000), unitPrice: money })).min(1).max(100),
 });
 export const salesRouter = Router();
 salesRouter.use(auth);
 salesRouter.get('/', wrap(async (req, res) => {
-  res.json(await prisma.sale.findMany({ where: { userId: req.userId }, include: { items: true, customer: { select: { id: true, name: true } } }, orderBy: { soldAt: 'desc' } }));
+  const { limit, offset } = parsePagination(req.query as Record<string, unknown>);
+  res.json(await prisma.sale.findMany({ where: { userId: req.userId }, include: { items: true, customer: { select: { id: true, name: true } } }, orderBy: { soldAt: 'desc' }, take: limit, skip: offset }));
 }));
 salesRouter.post('/', wrap(async (req, res) => {
   const d = saleSchema.parse(req.body);
   await assertCustomer(req.userId, d.customerId);
-  const total = d.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const total = saleTotal(d.items);
   const { items, ...rest } = d;
   res.status(201).json(await prisma.sale.create({ data: { ...rest, total, userId: req.userId, items: { create: items } }, include: { items: true } }));
 }));

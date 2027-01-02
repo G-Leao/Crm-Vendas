@@ -71,10 +71,13 @@ analyticsRouter.get('/dashboard', wrap(async (req, res) => {
   });
 }));
 
+const MAX_RANGE_MS = 5 * 366 * 864e5;
 const q = z.object({
   from: z.coerce.date(), to: z.coerce.date(),
   compareFrom: z.coerce.date().optional(), compareTo: z.coerce.date().optional(),
-});
+}).refine((d) => d.from <= d.to && d.to.getTime() - d.from.getTime() <= MAX_RANGE_MS, { message: 'Período inválido ou maior que 5 anos' })
+  .refine((d) => (!d.compareFrom && !d.compareTo) || (!!d.compareFrom && !!d.compareTo && d.compareFrom <= d.compareTo && d.compareTo.getTime() - d.compareFrom.getTime() <= MAX_RANGE_MS),
+    { message: 'Período de comparação inválido' });
 
 analyticsRouter.get('/reports', wrap(async (req, res) => {
   const { from, to, compareFrom, compareTo } = q.parse(req.query);

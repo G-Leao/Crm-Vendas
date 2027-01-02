@@ -49,6 +49,10 @@ model User {
   name         String
   email        String   @unique
   passwordHash String
+  // Incrementado ao sair, trocar ou redefinir a senha: revoga tokens anteriores.
+  tokenVersion Int      @default(0)
+  termsAcceptedAt DateTime?
+  termsVersion String?
   createdAt    DateTime @default(now())
   // Futuro SaaS: organizationId, plan
   customers     Customer[]

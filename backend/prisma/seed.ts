@@ -1,7 +1,12 @@
 // Seed OPCIONAL de demonstração. Todos os registros levam o prefixo "[DEMO]".
-// Login: demo@crm.local / demo12345 — nunca rode em produção.
+// A conta criada é pública de demonstração: nunca insira dados reais nela.
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
+
+// Trava: em produção o seed só roda com autorização explícita para a demo pública.
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== '1') {
+  throw new Error('Seed de demonstração bloqueado em produção. Defina ALLOW_DEMO_SEED=1 apenas para a demo pública.');
+}
 
 const prisma = new PrismaClient();
 const daysAgo = (n: number) => new Date(Date.now() - n * 864e5);
@@ -52,6 +57,6 @@ async function main() {
     { userId: uid, year: now.getUTCFullYear(), month: now.getUTCMonth() + 1, kind: 'PESSOAL', amount: 10000 },
     { userId: uid, year: pm.y, month: pm.m, kind: 'PROFISSIONAL', amount: 7000 },
   ] });
-  console.log('Seed de demonstração criado: demo@crm.local / demo12345');
+  console.log('Seed de demonstração criado.');
 }
 main().finally(() => prisma.$disconnect());

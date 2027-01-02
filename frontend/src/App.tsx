@@ -12,6 +12,7 @@ import Agenda from './pages/Agenda';
 import Reports from './pages/Reports';
 import Goals from './pages/Goals';
 import { Forgot, Reset } from './pages/Recovery';
+import { Privacy, Terms } from './pages/Legal';
 import CustomerDetail from './pages/CustomerDetail';
 
 function Protected() {
@@ -24,6 +25,7 @@ export default function App() {
   return (
     <BrowserRouter><AuthProvider><Routes>
       <Route path="/login" element={<Auth />} /><Route path="/cadastro" element={<Auth />} /><Route path="/esqueci-senha" element={<Forgot />} /><Route path="/redefinir-senha" element={<Reset />} />
+      <Route path="/privacidade" element={<Privacy />} /><Route path="/termos" element={<Terms />} />
       <Route element={<Protected />}><Route path="/" element={<Dashboard />} /><Route path="/clientes" element={<Customers />} /><Route path="/clientes/:id" element={<CustomerDetail />} /><Route path="/vendas" element={<Sales />} /><Route path="/agenda" element={<Agenda />} /><Route path="/metas" element={<Goals />} /><Route path="/relatorios" element={<Reports />} /><Route path="/atendimentos" element={<Attendances />} /><Route path="/oportunidades" element={<Opportunities />} /></Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes></AuthProvider></BrowserRouter>
